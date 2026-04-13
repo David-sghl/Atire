@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🔫 Tiro ao Alvo · Tubarão vs Número 67</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 30%, #0b3a4f, #02111b);
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+      overflow: hidden;
+      position: relative;
+      cursor: none;
+    }
+
+    /* Cenário subaquático decorativo */
+    .cenario {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bolha {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+      box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.3);
+      animation: subir linear infinite;
+      bottom: -50px;
+    }
+
+    @keyframes subir {
+      0% { transform: translateY(0) scale(0.8); opacity: 0.4; }
+      100% { transform: translateY(-120vh) scale(1.2); opacity: 0; }
+    }
+
+    .luz {
+      position: absolute;
+      top: -20%;
+      left: 10%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 20%, rgba(255, 255, 240, 0.15) 0%, transparent 60%);
+      transform: rotate(-15deg);
+      pointer-events: none;
+    }
+
+    /* HUD */
+    .hud {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
+      color: white;
+      text-shadow: 2px 2px 4px #00000080;
+      backdrop-filter: blur(4px);
+      border-bottom: 1px solid #4fa5c2;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    h1 span {
+      font-size: 2rem;
+      filter: drop-shadow(0 0 6px cyan);
+    }
+
+    .placar {
+      font-size: 2.2rem;
+      font-weight: bold;
+      background: #0a1e26cc;
+      padding: 10px 30px;
+      border-radius: 60px;
+      border: 1px solid #3fa2d0;
+      box-shadow: 0 0 20px #1e90ff66;
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    /* Mira customizada */
+    .mira {
+      position: fixed;
+      width: 48px;
+      height: 48px;
+      border: 3px solid #ffd966;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 100;
+      transform: translate(-50%, -50%);
+      transition: transform 0.05s ease;
+      box-shadow: 0 0 15px #ffb347, inset 0 0 8px #ffaa33;
+      background: radial-gradient(circle, transparent 30%, rgba(255,215,0,0.2) 80%);
+    }
+
+    .mira::before,
+    .mira::after {
+      content: "";
+      position: absolute;
+      background: #ffd966;
+      box-shadow: 0 0 8px orange;
+    }
+
+    .mira::before {
+      width: 2px;
+      height: 20px;
+      left: 50%;
+      top: -24px;
+      transform: translateX(-50%);
+    }
+
+    .mira::after {
+      width: 20px;
+      height: 2px;
+      top: 50%;
+      left: -24px;
+      transform: translateY(-50%);
+    }
+
+    .tiro-flash {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8e0, #ffbb00);
+      box-shadow: 0 0 30px 10px #ffaa00;
+      pointer-events: none;
+      z-index: 200;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.05s;
+    }
+
+    /* Alvos */
+    .alvo {
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      cursor: none;
+      z-index: 30;
+      filter: drop-shadow(0 12px 12px #00000066);
+      transition: transform 0.1s, filter 0.2s;
+      pointer-events: auto;
+      user-select: none;
+      animation: flutuar 3s infinite alternate ease-in-out;
+    }
+
+    .alvo:hover {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 20px #ffbb33) drop-shadow(0 8px 12px #000);
+    }
+
+    .alvo.acertado {
+      animation: acerto 0.2s forwards;
+    }
+
+    @keyframes flutuar {
+      0% { transform: translateY(0px) rotate(-2deg); }
+      100% { transform: translateY(-12px) rotate(2deg); }
+    }
+
+    @keyframes acerto {
+      0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+      50% { transform: scale(0.7); opacity: 0.8; filter: brightness(2) drop-shadow(0 0 30px red); }
+      100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    }
+
+    .dica {
+      position: fixed;
+      bottom: 25px;
+      left: 25px;
+      color: #b3e4ff;
+      background: #0a1e28cc;
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 1.2rem;
+      backdrop-filter: blur(5px);
+      border-left: 5px solid #3fa2d0;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .creditos {
+      position: fixed;
+      bottom: 25px;
+      right: 30px;
+      color: #7fa9b9;
+      font-size: 0.9rem;
+      z-index: 50;
+      background: #00000030;
+      padding: 6px 16px;
+      border-radius: 30px;
+      backdrop-filter: blur(4px);
+    }
+
+    @media (max-width: 768px) {
+      body { cursor: crosshair; }
+      .mira { display: none; }
+      .hud { padding: 15px 20px; }
+      h1 { font-size: 1.8rem; }
+      .placar { font-size: 1.6rem; padding: 6px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cenario" id="cenario"></div>
+  <div class="luz"></div>
+
+  <div class="hud">
+    <h1>
+      <span>🎯</span> TIRO AO ALVO
+    </h1>
+    <div class="placar">
+      <span>🔫</span>
+      <span id="pontuacao">0</span>
+    </div>
+  </div>
+
+  <div class="mira" id="mira"></div>
+  <div class="tiro-flash" id="tiroFlash"></div>
+
+  <!-- Alvos agora são canvases desenhados via código -->
+  <canvas id="alvoTubarao" class="alvo" width="130" height="130"></canvas>
+  <canvas id="alvoNumero" class="alvo" width="130" height="130"></canvas>
+
+  <div class="dica">🐟 Clique nos alvos para pontuar! Eles fogem após o tiro.</div>
+  <div class="creditos">🎮 Imagens embutidas · 100% funcional</div>
+
+  <script>
+    (function(){
+      "use strict";
+
+      // ---------- CONFIGURAÇÕES ----------
+      const CONFIG = {
+        tamanhoAlvo: 130,
+        margemSegura: 20
+      };
+
+      // Elementos DOM
+      const alvoTubarao = document.getElementById('alvoTubarao');
+      const alvoNumero = document.getElementById('alvoNumero');
+      const pontuacaoSpan = document.getElementById('pontuacao');
+      const mira = document.getElementById('mira');
+      const tiroFlash = document.getElementById('tiroFlash');
+      const cenario = document.getElementById('cenario');
+
+      // Estado
+      let pontuacao = 0;
+
+      // ---------- DESENHO DAS IMAGENS NOS CANVASES ----------
+      function desenharTubarao(ctx, largura, altura) {
+        const w = largura, h = altura;
+        ctx.clearRect(0, 0, w, h);
+        
+        // Fundo circular translúcido (alvo)
+        ctx.beginPath();
+        ctx.arc(w/2, h/2, w/2-4, 0, 2 * Math.PI);
+        ctx.fillStyle = '#1a5b7a';
+        ctx.shadowColor = '#00000080';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#aad0f5';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Corpo do tubarão (estilizado)
+        ctx.fillStyle = '#3a7ca5';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#00000060';
+        ctx.beginPath();
+        ctx.ellipse(w/2, h/2-4, w*0.3, h*0.2, 0, 0, Math.PI*2);
+        ctx.fill();
+        
+        // Nadadeira dorsal
+        ctx.fillStyle = '#2c6480';
+        ctx.beginPath();
+        ctx.moveTo(w/2-5, h/2-18);
+        ctx.lineTo(w/2+15, h/2-35);
+        ctx.lineTo(w/2+25, h/2-18);
+        ctx.fill();
+        
+        // Cauda
+        ctx.fillStyle = '#2c6480';
+        ctx.beginPath();
+        ctx.moveTo(w/2+30, h/2-6);
+        ctx.lineTo(w/2+50, h/2-22);
+        ctx.lineTo(w/2+50, h/2+10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Olho
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(w/2-10, h/2-8, 5, 0, 2*Math.PI);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w/2-13, h/2-10, 2.5, 0, 2*Math.PI);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w/2-15, h/2-12, 1, 0, 2*Math.PI);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+
+        // Boca sorridente
+        ctx.beginPath();
+        ctx.strokeStyle = '#1a1a2e';
+        ctx.lineWidth = 2;
+        ctx.moveTo(w/2-20, h/2+2);
+        ctx.quadraticCurveTo(w/2-5, h/2+15, w/2+10, h/2+2);
+        ctx.stroke();
+
+        // Dentes
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(w/2-15, h/2+3);
+        ctx.lineTo(w/2-12, h/2+8);
+        ctx.lineTo(w/2-9, h/2+3);
+        ctx.fill();
+      }
+
+      function desenharNumero67(ctx, largura, altura) {
+        const w = largura, h = altura;
+        ctx.clearRect(0, 0, w, h);
+        
+        // Fundo alaranjado circular
+        ctx.beginPath();
+        ctx.arc(w/2, h/2, w/2-4, 0, 2 * Math.PI);
+        ctx.fillStyle = '#d94f14';
+        ctx.shadowColor = '#00000080';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffcc00';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Círculos concêntricos (estilo alvo)
+        ctx.beginPath();
+        ctx.arc(w/2, h/2, w/2-12, 0, 2*Math.PI);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Número 67 estilizado
+        ctx.font = 'bold 58px "Segoe UI", "Arial", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 12;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('67', w/2, h/2-2);
+        ctx.shadowBlur = 0;
+        
+        // Pequeno detalhe decorativo
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillStyle = '#ffd966';
+        ctx.fillText('⚡', w/2+25, h/2-25);
+      }
+
+      // Desenha ambos os alvos
+      function redesenharAlvos() {
+        const ctxT = alvoTubarao.getContext('2d');
+        const ctxN = alvoNumero.getContext('2d');
+        desenharTubarao(ctxT, CONFIG.tamanhoAlvo, CONFIG.tamanhoAlvo);
+        desenharNumero67(ctxN, CONFIG.tamanhoAlvo, CONFIG.tamanhoAlvo);
+      }
+
+      redesenharAlvos();
+
+      // ---------- FUNÇÕES AUXILIARES ----------
+      function getAreaUtil() {
+        return {
+          largura: window.innerWidth - CONFIG.tamanhoAlvo - CONFIG.margemSegura * 2,
+          altura: window.innerHeight - CONFIG.tamanhoAlvo - CONFIG.margemSegura * 2
+        };
+      }
+
+      function gerarPosicao() {
+        const area = getAreaUtil();
+        const x = Math.random() * area.largura + CONFIG.margemSegura;
+        const y = Math.random() * area.altura + CONFIG.margemSegura;
+        return { x, y };
+      }
+
+      function moverAlvoAleatoriamente(alvo) {
+        const { x, y } = gerarPosicao();
+        alvo.style.left = x + 'px';
+        alvo.style.top = y + 'px';
+        alvo.classList.remove('acertado');
+        alvo.style.animation = 'none';
+        alvo.offsetHeight;
+        alvo.style.animation = 'flutuar 3s infinite alternate ease-in-out';
+      }
+
+      function mostrarFlashTiro(clientX, clientY) {
+        tiroFlash.style.left = clientX + 'px';
+        tiroFlash.style.top = clientY + 'px';
+        tiroFlash.style.opacity = '1';
+        tiroFlash.style.transition = 'opacity 0.08s';
+        setTimeout(() => {
+          tiroFlash.style.opacity = '0';
+        }, 60);
+        
+        const onda = document.createElement('div');
+        onda.style.position = 'fixed';
+        onda.style.left = clientX + 'px';
+        onda.style.top = clientY + 'px';
+        onda.style.width = '10px';
+        onda.style.height = '10px';
+        onda.style.borderRadius = '50%';
+        onda.style.boxShadow = '0 0 0 0 rgba(255, 200, 0, 0.7)';
+        onda.style.transform = 'translate(-50%, -50%)';
+        onda.style.pointerEvents = 'none';
+        onda.style.zIndex = '150';
+        onda.style.animation = 'ondaTiro 0.4s ease-out forwards';
+        document.body.appendChild(onda);
+        setTimeout(() => onda.remove(), 400);
+      }
+
+      const styleSheet = document.createElement("style");
+      styleSheet.textContent = `
+        @keyframes ondaTiro {
+          0% { box-shadow: 0 0 0 0 #ffbb33; opacity: 0.9; }
+          100% { box-shadow: 0 0 0 40px #ffbb3300; opacity: 0; }
+        }
+      `;
+      document.head.appendChild(styleSheet);
+
+      function acertarAlvo(alvo, evento) {
+        pontuacao++;
+        pontuacaoSpan.textContent = pontuacao;
+        alvo.classList.add('acertado');
+        mostrarFlashTiro(evento.clientX, evento.clientY);
+        moverAlvoAleatoriamente(alvo);
+
+        if (pontuacao === 10) {
+          const msg = document.createElement('div');
+          msg.textContent = '💥 COMBO! 💥';
+          msg.style.position = 'fixed';
+          msg.style.top = '30%';
+          msg.style.left = '50%';
+          msg.style.transform = 'translate(-50%, -50%)';
+          msg.style.fontSize = '4rem';
+          msg.style.fontWeight = 'bold';
+          msg.style.color = '#FFD966';
+          msg.style.textShadow = '0 0 20px red';
+          msg.style.zIndex = '300';
+          msg.style.pointerEvents = 'none';
+          msg.style.animation = 'ondaTiro 0.8s forwards';
+          document.body.appendChild(msg);
+          setTimeout(() => msg.remove(), 800);
+        }
+      }
+
+      function handleCliqueAlvo(evento) {
+        const alvo = evento.currentTarget;
+        acertarAlvo(alvo, evento);
+      }
+
+      alvoTubarao.addEventListener('click', handleCliqueAlvo);
+      alvoNumero.addEventListener('click', handleCliqueAlvo);
+
+      document.addEventListener('mousemove', (e) => {
+        mira.style.left = e.clientX + 'px';
+        mira.style.top = e.clientY + 'px';
+      });
+
+      window.addEventListener('resize', () => {
+        moverAlvoAleatoriamente(alvoTubarao);
+        moverAlvoAleatoriamente(alvoNumero);
+      });
+
+      function criarBolhas() {
+        const numBolhas = 25;
+        for (let i = 0; i < numBolhas; i++) {
+          const bolha = document.createElement('div');
+          bolha.className = 'bolha';
+          const tamanho = Math.random() * 50 + 10;
+          bolha.style.width = tamanho + 'px';
+          bolha.style.height = tamanho + 'px';
+          bolha.style.left = Math.random() * 100 + '%';
+          bolha.style.animationDuration = (Math.random() * 8 + 6) + 's';
+          bolha.style.animationDelay = Math.random() * 5 + 's';
+          bolha.style.opacity = Math.random() * 0.3 + 0.1;
+          cenario.appendChild(bolha);
+        }
+      }
+
+      function adicionarDetalhesCenario() {
+        for (let i = 0; i < 3; i++) {
+          const sombra = document.createElement('div');
+          sombra.style.position = 'absolute';
+          sombra.style.bottom = '0';
+          sombra.style.left = (i * 30) + '%';
+          sombra.style.width = '300px';
+          sombra.style.height = '150px';
+          sombra.style.background = 'radial-gradient(ellipse at center, #0e4b5e30 0%, transparent 70%)';
+          sombra.style.borderRadius = '50%';
+          sombra.style.filter = 'blur(20px)';
+          sombra.style.pointerEvents = 'none';
+          cenario.appendChild(sombra);
+        }
+      }
+
+      function inicializar() {
+        moverAlvoAleatoriamente(alvoTubarao);
+        moverAlvoAleatoriamente(alvoNumero);
+        criarBolhas();
+        adicionarDetalhesCenario();
+        document.addEventListener('mouseleave', () => { mira.style.opacity = '0'; });
+        document.addEventListener('mouseenter', () => { mira.style.opacity = '1'; });
+      }
+
+      inicializar();
+      window.addEventListener('dragstart', (e) => e.preventDefault());
+    })();
+  </script>
+</body>
+</html>
